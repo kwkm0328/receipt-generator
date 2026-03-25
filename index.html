@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ワクワク会 領収証作成ツール</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'MS PMincho', serif;
+    background: #f5f5f5;
+    color: #333;
+  }
+
+  /* === 入力フォーム === */
+  .form-area {
+    max-width: 600px;
+    margin: 30px auto;
+    background: #fff;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .form-area h1 {
+    font-size: 20px;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  .form-row {
+    margin-bottom: 16px;
+  }
+  .form-row label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-family: sans-serif;
+  }
+  .form-row input, .form-row textarea {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-family: sans-serif;
+  }
+  .form-row textarea {
+    height: 120px;
+    resize: vertical;
+  }
+  .form-row small {
+    color: #888;
+    font-family: sans-serif;
+    font-size: 12px;
+  }
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    font-size: 18px;
+    background: #2a7ae2;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: sans-serif;
+    margin-top: 10px;
+  }
+  .btn:hover { background: #1a5cbf; }
+
+  /* === 領収証プレビュー === */
+  .receipts-area {
+    max-width: 800px;
+    margin: 20px auto;
+    padding: 0 16px;
+  }
+
+  .receipt {
+    width: 700px;
+    min-height: 340px;
+    border: 2px solid #333;
+    background: #fff;
+    margin: 0 auto 40px;
+    padding: 28px 36px;
+    position: relative;
+    page-break-after: always;
+  }
+
+  .receipt-title {
+    text-align: center;
+    font-size: 28px;
+    letter-spacing: 16px;
+    font-weight: bold;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #333;
+    padding-bottom: 10px;
+  }
+
+  .receipt-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+  }
+
+  .receipt-to {
+    font-size: 20px;
+  }
+  .receipt-to .name {
+    border-bottom: 1px solid #333;
+    padding-bottom: 2px;
+    min-width: 200px;
+    display: inline-block;
+  }
+  .receipt-to .sama {
+    font-size: 16px;
+    margin-left: 8px;
+  }
+
+  .receipt-date {
+    font-size: 14px;
+    text-align: right;
+  }
+
+  .receipt-amount-area {
+    border: 2px solid #333;
+    padding: 12px 20px;
+    text-align: center;
+    margin: 16px 0;
+    font-size: 26px;
+    letter-spacing: 2px;
+  }
+  .receipt-amount-area .yen {
+    margin-right: 8px;
+  }
+  .receipt-amount-area .dash {
+    margin-left: 4px;
+  }
+
+  .receipt-note {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .receipt-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 20px;
+  }
+
+  .receipt-proviso {
+    font-size: 13px;
+  }
+
+  .receipt-issuer {
+    text-align: right;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .receipt-issuer .org-name {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+
+  .stamp-area {
+    width: 60px;
+    height: 60px;
+    border: 1px dashed #aaa;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: #aaa;
+    margin-left: 12px;
+    vertical-align: bottom;
+  }
+
+  /* === 印刷用 === */
+  @media print {
+    body { background: #fff; }
+    .form-area, .print-btn-area, .no-print { display: none !important; }
+    .receipts-area { margin: 0; padding: 0; }
+    .receipt {
+      border: 2px solid #000;
+      margin: 0 auto;
+      page-break-after: always;
+      box-shadow: none;
+    }
+    .stamp-area { border-color: #999; color: #999; }
+  }
+
+  .print-btn-area {
+    text-align: center;
+    margin: 10px 0 40px;
+  }
+  .print-btn {
+    padding: 12px 40px;
+    font-size: 18px;
+    background: #e67e22;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: sans-serif;
+  }
+  .print-btn:hover { background: #cf6d17; }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="form-area">
+  <h1>ワクワク会 領収証作成ツール</h1>
+
+  <div class="form-row">
+    <label>日付</label>
+    <input type="date" id="inputDate">
+  </div>
+
+  <div class="form-row">
+    <label>金額（数字のみ）</label>
+    <input type="number" id="inputAmount" placeholder="5000">
+  </div>
+
+  <div class="form-row">
+    <label>但し書き</label>
+    <input type="text" id="inputProviso" value="例会参加費として">
+  </div>
+
+  <div class="form-row">
+    <label>宛名（複数人の場合は1行に1名）</label>
+    <textarea id="inputNames" placeholder="川上&#10;田中&#10;佐藤"></textarea>
+    <small>1行に1名ずつ入力してください。全員分の領収証が一括で作成されます。</small>
+  </div>
+
+  <button class="btn" onclick="generateReceipts()">領収証を作成</button>
+</div>
+
+<div id="output" class="hidden">
+  <div class="print-btn-area no-print">
+    <button class="print-btn" onclick="window.print()">印刷する</button>
+  </div>
+  <div class="receipts-area" id="receiptsArea"></div>
+  <div class="print-btn-area no-print">
+    <button class="print-btn" onclick="window.print()">印刷する</button>
+    <br><br>
+    <button class="btn" style="max-width:300px;margin:0 auto;" onclick="backToForm()">入力画面に戻る</button>
+  </div>
+</div>
+
+<script>
+// 今日の日付をデフォルトにセット
+document.addEventListener('DOMContentLoaded', function() {
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  const dd = String(today.getDate()).padStart(2, '0');
+  document.getElementById('inputDate').value = yyyy + '-' + mm + '-' + dd;
+});
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  const y = d.getFullYear();
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  // 令和計算
+  const reiwa = y - 2018;
+  return '令和' + reiwa + '年' + m + '月' + day + '日';
+}
+
+function formatAmount(num) {
+  return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function generateReceipts() {
+  const dateStr = document.getElementById('inputDate').value;
+  const amount = parseInt(document.getElementById('inputAmount').value);
+  const proviso = document.getElementById('inputProviso').value.trim();
+  const namesRaw = document.getElementById('inputNames').value.trim();
+
+  if (!dateStr) { alert('日付を入力してください'); return; }
+  if (!amount || amount <= 0) { alert('金額を入力してください'); return; }
+  if (!namesRaw) { alert('宛名を入力してください'); return; }
+
+  const names = namesRaw.split('\n').map(n => n.trim()).filter(n => n.length > 0);
+  if (names.length === 0) { alert('宛名を入力してください'); return; }
+
+  const dateFormatted = formatDate(dateStr);
+  const amountFormatted = formatAmount(amount);
+
+  let html = '';
+  for (const name of names) {
+    html += `
+      <div class="receipt">
+        <div class="receipt-title">領 収 証</div>
+        <div class="receipt-header">
+          <div class="receipt-to">
+            <span class="name">${escapeHtml(name)}</span>
+            <span class="sama">様</span>
+          </div>
+          <div class="receipt-date">${dateFormatted}</div>
+        </div>
+        <div class="receipt-amount-area">
+          <span class="yen">￥</span>${amountFormatted}<span class="dash">－</span>
+        </div>
+        <div class="receipt-note">
+          但し　${escapeHtml(proviso)}
+        </div>
+        <div class="receipt-footer">
+          <div class="receipt-proviso">上記正に領収いたしました。</div>
+          <div class="receipt-issuer">
+            <div class="org-name">ワクワク会</div>
+            <div>旭川市神楽２条７丁目４番１８号</div>
+            <div>TEL 74-5780</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  document.getElementById('receiptsArea').innerHTML = html;
+  document.getElementById('output').classList.remove('hidden');
+  document.querySelector('.form-area').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function backToForm() {
+  document.getElementById('output').classList.add('hidden');
+  document.querySelector('.form-area').classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+
+</body>
+</html>
